@@ -14,11 +14,22 @@ public class PaginasComoJugar : MonoBehaviour
     [SerializeField] private Button botonSiguiente;
     [SerializeField] private TMP_Text textoPagina;
 
+    [Header("Configuracion por plataforma")]
+    [SerializeField] private GameObject botonPracticarControles;
+
     private int paginaActual = 0;
 
     private void OnEnable()
     {
         paginaActual = 0;
+
+        if (botonPracticarControles != null)
+        {
+            botonPracticarControles.SetActive(
+                Application.isMobilePlatform
+            );
+        }
+
         ActualizarPagina();
     }
 

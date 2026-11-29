@@ -52,13 +52,32 @@ public class TutorialManager : MonoBehaviour
 
     private void Start()
     {
+        // Si estamos en PC, omitimos el tutorial tactil.
+        if (!Application.isMobilePlatform)
+        {
+            SolicitudTutorial.repetirTutorial = false;
+            esPracticaVoluntaria = false;
+            tutorialActivo = false;
+
+            panelTutorial.SetActive(false);
+
+            if (imagenGesto != null)
+                imagenGesto.SetActive(false);
+
+            if (panelFinPractica != null)
+                panelFinPractica.SetActive(false);
+
+            IniciarJuego();
+            return;
+        }
+
+        // Si estamos en mobile, mantenemos el tutorial.
         bool completado =
             PlayerPrefs.GetInt(CLAVE_TUTORIAL, 0) == 1;
 
-        // Guardamos si el jugador entro desde Practicar controles.
-        esPracticaVoluntaria = SolicitudTutorial.repetirTutorial;
+        esPracticaVoluntaria =
+            SolicitudTutorial.repetirTutorial;
 
-        // Limpiamos la solicitud para futuras partidas.
         SolicitudTutorial.repetirTutorial = false;
 
         if (panelFinPractica != null)

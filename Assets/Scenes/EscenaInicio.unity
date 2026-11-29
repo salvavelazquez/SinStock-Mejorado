@@ -1029,6 +1029,7 @@ MonoBehaviour:
   botonAnterior: {fileID: 1769888291}
   botonSiguiente: {fileID: 1695995462}
   textoPagina: {fileID: 1904620981}
+  botonPracticarControles: {fileID: 1502888802}
 --- !u!1 &677257345
 GameObject:
   m_ObjectHideFlags: 0
