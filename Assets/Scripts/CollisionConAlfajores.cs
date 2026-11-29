@@ -1,62 +1,99 @@
+
 using UnityEngine;
 
 public class CollisionConAlfajores : MonoBehaviour
 {
-    [Header ("Efecto de Alfajor de Blanco")]
+    [Header("Paisaje Centro - Alfajor Blanco")]
     public Material sueloRocoso2;
     public Material paredesMarron;
-    [Header("Efecto de Alfajor de Chocolate")]
-    public Material sueloBlanco;
-    public Material paredesBlanco;
-    [Header("Efecto de Alfajor Rosado")]
+
+    [Header("Paisaje Patagonia - Alfajor Rosado")]
     public Material sueloRosado;
     public Material paredesRosadas;
+
+    [Header("Referencias")]
     public IntroCamara introCamara;
-    [Space]
     public SueloEndlessRuner cambioDeMapa;
     public MovimientoPlayer player;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+
     private void OnTriggerEnter(Collider other)
     {
+        GameManager gm = GameManager.instancia;
+
+        if (gm == null)
+            return;
+
+        // ETAPA 0: NORTE -> CENTRO
         if (other.CompareTag("AlfajorBlanco"))
         {
+            if (gm.faseActual != 0)
+            {
+                Destroy(other.gameObject);
+                return;
+            }
+
+            gm.RegistrarLegendario("Blanco");
+
             cambioDeMapa.CambiarMaterial(
                 sueloRocoso2,
                 paredesMarron
             );
 
-            player.esGrande = true;
             player.TransformarGolem();
-            introCamara.MostrarGolem();
 
-            GameManager.instancia.faseActual = 1;
+            /*if (introCamara != null)
+                introCamara.MostrarGolem();*/
 
-            Destroy(other.gameObject);
-        }
-        if (other.CompareTag("AlfajorMarron"))
-        {
-            cambioDeMapa.CambiarMaterial(
-                sueloBlanco,
-                paredesBlanco
+            Debug.Log(
+                "Legendario BLANCO: Centro y Golem"
             );
 
-            player.esGrande = false;
-            player.TransformarOsito();
-
-            GameManager.instancia.faseActual = 2;
-
             Destroy(other.gameObject);
         }
-        if (other.CompareTag("AlfajorRosado"))
+
+        // ETAPA 1: CENTRO -> PATAGONIA
+        else if (other.CompareTag("AlfajorRosado"))
         {
-            //GameManager.instancia.GanarPartida();
-            player.TransformarOsitoRosado();
+            if (gm.faseActual != 1)
+            {
+                Destroy(other.gameObject);
+                return;
+            }
+
+            gm.RegistrarLegendario("Rosado");
+
             cambioDeMapa.CambiarMaterial(
                 sueloRosado,
                 paredesRosadas
             );
-            player.esGrande = false;
+
             player.TransformarOsitoRosado();
+
+            Debug.Log(
+                "Legendario ROSADO: Patagonia"
+            );
+
+            Destroy(other.gameObject);
+        }
+
+        // ETAPA 2: PATAGONIA -> VICTORIA
+        else if (other.CompareTag("AlfajorMarron"))
+        {
+            if (gm.faseActual != 2)
+            {
+                Destroy(other.gameObject);
+                return;
+            }
+
+            // El GameManager registra el tercer
+            // legendario y carga la escena Victoria.
+            gm.RegistrarLegendario("Marron");
+
+            Debug.Log(
+                "Legendario MARRON: Mision completada"
+            );
+
+            Destroy(other.gameObject);
         }
     }
 }

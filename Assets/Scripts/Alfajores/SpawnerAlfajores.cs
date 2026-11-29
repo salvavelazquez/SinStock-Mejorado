@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 public class SpawnerAlfajores : MonoBehaviour
@@ -5,19 +6,29 @@ public class SpawnerAlfajores : MonoBehaviour
     [Header("Control del tutorial")]
     [SerializeField] private bool puedeGenerar = true;
 
+    [Header("Alfajores comunes")]
     public GameObject alfajorPrefab;
-    public GameObject[] alfajoresPoderosos;
-
     public float tiempoSpawn = 1f;
     public Transform[] puntosSpawn;
+
+    [Header("Alfajores especiales")]
+    public GameObject[] alfajoresPoderosos;
 
     public GameObject alfajorBlanco;
     public GameObject alfajorMarron;
     public GameObject alfajorRosado;
 
-    private float temporizadorEspecial = 0f;
+    [Header("Configuracion de etapas")]
+    [SerializeField] private int comunesParaBlanco = 5;
+    [SerializeField] private int comunesParaRosado = 5;
+    [SerializeField] private int comunesParaMarron = 5;
+
+    [Header("Tiempo de aparicion especial")]
     public float intervaloEspecial = 5f;
 
+    private float temporizadorEspecial = 0f;
+
+    private bool generacionComunFinalizada = false;
 
     private void Start()
     {
@@ -31,6 +42,14 @@ public class SpawnerAlfajores : MonoBehaviour
     {
         CancelInvoke(nameof(GenerarAlfajor));
 
+        if (tiempoSpawn <= 0f)
+        {
+            Debug.LogWarning(
+                "El tiempoSpawn debe ser mayor a cero."
+            );
+            return;
+        }
+
         InvokeRepeating(
             nameof(GenerarAlfajor),
             1f,
@@ -40,7 +59,25 @@ public class SpawnerAlfajores : MonoBehaviour
 
     private void Update()
     {
+        
         if (!puedeGenerar)
+            return;
+
+        if (!generacionComunFinalizada &&
+          GameManager.instancia.faseActual == 2 &&
+         GameManager.instancia.ObtenerAlfajoresEtapa() >= comunesParaMarron)
+        {
+            generacionComunFinalizada = true;
+
+            CancelInvoke(nameof(GenerarAlfajor));
+
+            Debug.Log(
+                "Objetivo final desbloqueado: " +
+                "se detuvo la generacion de alfajores comunes."
+            );
+        }
+
+        if (GameManager.instancia == null)
             return;
 
         temporizadorEspecial += Time.deltaTime;
@@ -52,30 +89,50 @@ public class SpawnerAlfajores : MonoBehaviour
         }
     }
 
-    void VerificarEspeciales()
+    private void VerificarEspeciales()
     {
-        int cantidad = GameManager.instancia.ObtenerCantidadAlfajores();
+        int cantidadEtapa =
+            GameManager.instancia.ObtenerAlfajoresEtapa();
 
-        if (cantidad >= 5 && GameManager.instancia.faseActual == 0)
+        int fase = GameManager.instancia.faseActual;
+
+        // ETAPA 0 - NORTE
+        if (fase == 0 &&
+            cantidadEtapa >= comunesParaBlanco)
         {
             SpawnearAlfajorBlanco();
         }
-        else if (cantidad >= 15 && GameManager.instancia.faseActual == 1)
-        {
-            SpawnearAlfajorMarron();
-        }
-        else if (cantidad >= 20 && GameManager.instancia.faseActual == 2)
+
+        // ETAPA 1 - CENTRO
+        else if (fase == 1 &&
+                 cantidadEtapa >= comunesParaRosado)
         {
             SpawnearAlfajorRosado();
         }
+
+        // ETAPA 2 - PATAGONIA
+        else if (fase == 2 &&
+                 cantidadEtapa >= comunesParaMarron)
+        {
+            SpawnearAlfajorMarron();
+        }
     }
 
-    void GenerarAlfajor()
+    private void GenerarAlfajor()
     {
         if (!puedeGenerar)
             return;
 
+        if (alfajorPrefab == null)
+            return;
+
+        if (puntosSpawn == null || puntosSpawn.Length == 0)
+            return;
+
         int indice = Random.Range(0, puntosSpawn.Length);
+
+        if (puntosSpawn[indice] == null)
+            return;
 
         Instantiate(
             alfajorPrefab,
@@ -89,13 +146,9 @@ public class SpawnerAlfajores : MonoBehaviour
         if (!puedeGenerar)
             return;
 
-        int indice = Random.Range(0, alfajoresPoderosos.Length);
-        int posicionIndice = Random.Range(0, puntosSpawn.Length);
-        Instantiate(
-            alfajoresPoderosos[indice],
-            puntosSpawn[posicionIndice].position,
-            Quaternion.identity
-        );
+        // Genera solamente el legendario
+        // correspondiente a la etapa actual.
+        VerificarEspeciales();
     }
 
     public void SpawnearAlfajorBlanco()
@@ -113,21 +166,28 @@ public class SpawnerAlfajores : MonoBehaviour
         SpawnEspecial(alfajorRosado);
     }
 
-    void SpawnEspecial(GameObject prefab)
+    private void SpawnEspecial(GameObject prefab)
     {
         if (!puedeGenerar)
             return;
 
-        int posicionIndice =
-            Random.Range(0, puntosSpawn.Length);
+        if (prefab == null)
+            return;
+
+        if (puntosSpawn == null || puntosSpawn.Length == 0)
+            return;
+
+        int indice = Random.Range(0, puntosSpawn.Length);
+
+        if (puntosSpawn[indice] == null)
+            return;
 
         Instantiate(
             prefab,
-            puntosSpawn[posicionIndice].position,
+            puntosSpawn[indice].position,
             Quaternion.identity
         );
     }
-
 
     public void PausarGeneracion()
     {
@@ -146,7 +206,9 @@ public class SpawnerAlfajores : MonoBehaviour
         puedeGenerar = true;
         temporizadorEspecial = 0f;
 
-        IniciarGeneracionComun();
+        if (!generacionComunFinalizada)
+        {
+            IniciarGeneracionComun();
+        }
     }
-
 }
